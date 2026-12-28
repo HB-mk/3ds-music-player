@@ -5,9 +5,7 @@
 int main(void)
 {
     gfxInitDefault();
-
     consoleInit(GFX_TOP, NULL);
-    consoleInit(GFX_BOTTOM, NULL);
 
     libraryScan();
 
@@ -15,8 +13,6 @@ int main(void)
     {
         hidScanInput();
         u32 keys = hidKeysDown();
-
-        consoleSelect(&GSPGPU_FRAMEBUFFER_FLIP(0));
 
         printf("\x1b[2J");
         printf("\x1b[32m3DS MUSIC PLAYER\n");
