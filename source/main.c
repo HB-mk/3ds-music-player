@@ -1,7 +1,5 @@
 #include <3ds.h>
 #include <stdio.h>
-#include <dirent.h>
-#include <string.h>
 
 int main(void)
 {
@@ -10,32 +8,16 @@ int main(void)
 
     printf("\x1b[32m3DS MUSIC PLAYER\n");
     printf("\x1b[37m------------------------\n\n");
-    printf("Mijn muziek\n\n");
+    printf("Welkom bij mijn muziekspeler!\n\n");
+    printf("Eerste online build\n\n");
+    printf("Druk op START om af te sluiten.\n");
 
-    DIR *dir = opendir("sdmc:/music");
-    struct dirent *entry;
-
-    if (dir == NULL) {
-        printf("Map /music niet gevonden.\n");
-        printf("Maak een map music op je SD-kaart.\n");
-    } else {
-        while ((entry = readdir(dir)) != NULL) {
-            if (strstr(entry->d_name, ".mp3") != NULL ||
-                strstr(entry->d_name, ".MP3") != NULL) {
-                printf("  %s\n", entry->d_name);
-            }
-        }
-        closedir(dir);
-    }
-
-    printf("\n\nB = afsluiten\n");
-    printf("START = afsluiten\n");
-
-    while (aptMainLoop()) {
+    while (aptMainLoop())
+    {
         hidScanInput();
         u32 kDown = hidKeysDown();
 
-        if (kDown & (KEY_START | KEY_B))
+        if (kDown & KEY_START)
             break;
 
         gfxFlushBuffers();
