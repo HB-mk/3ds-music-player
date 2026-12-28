@@ -1,30 +1,3 @@
-#include <stdio.h>
-#include <string.h>
-
-#include "ui.h"
-#include "touch.h"
-#include "playlist.h"
-#include "library.h"
-
-static PrintConsole *bottomConsole = NULL;
-static int selectedPlaylist = -1;
-static int playlistNumber = 1;
-
-void uiInit(PrintConsole *console)
-{
-    bottomConsole = console;
-
-    playlistLoad();
-
-    selectedPlaylist = playlistCount > 0 ? 0 : -1;
-    playlistNumber = playlistCount + 1;
-}
-
-int uiGetSelectedPlaylist(void)
-{
-    return selectedPlaylist;
-}
-
 void uiDraw(int selected, int count, bool started, bool paused)
 {
     if (!bottomConsole)
@@ -33,50 +6,37 @@ void uiDraw(int selected, int count, bool started, bool paused)
     consoleSelect(bottomConsole);
     consoleClear();
 
-    printf("\x1b[32m3DS MUSIC PLAYER\n");
-    printf("\x1b[37m------------------------------\n");
-
-    printf("Nummer: ");
+    printf("\x1b[1;1H\x1b[32m3DS MUSIC PLAYER");
+    printf("\x1b[3;1H\x1b[37mNummer: ");
 
     if (count > 0 && selected >= 0 && selected < count)
-        printf("%.25s\n", songs[selected].name);
+        printf("%.30s", songs[selected].name);
     else
-        printf("Geen nummer\n");
+        printf("Geen nummer");
 
-    printf("\n");
+    printf("\x1b[5;1HStatus: ");
 
     if (!started)
-        printf("Status: Gestopt\n");
+        printf("Gestopt");
     else if (paused)
-        printf("Status: Gepauzeerd\n");
+        printf("Gepauzeerd");
     else
-        printf("Status: Afspelen\n");
+        printf("Afspelen");
 
-    printf("\n\x1b[32m[ PLAY ]  [ PAUZE ]\n");
-    printf("\x1b[37m[ VORIGE ] [ VOLGENDE ]\n");
+    printf("\x1b[7;1H\x1b[32m[ PLAY ]             [ PAUZE ]");
+    printf("\x1b[9;1H\x1b[37m[ VORIGE ]           [ VOLGENDE ]");
 
-    printf("\n\x1b[32mAFSPEELLIJST\n");
+    printf("\x1b[12;1H\x1b[32mAFSPEELLIJST");
 
-    if (selectedPlaylist >= 0 &&
-        selectedPlaylist < playlistCount)
-    {
-        printf("\x1b[37m%s\n",
-               playlists[selectedPlaylist].name);
-
-        printf("Nummers: %d\n",
-               playlists[selectedPlaylist].songCount);
-    }
+    if (selectedPlaylist >= 0 && selectedPlaylist < playlistCount)
+        printf("\x1b[13;1H\x1b[37m%s", playlists[selectedPlaylist].name);
     else
-    {
-        printf("\x1b[37mGeen afspeellijst\n");
-    }
+        printf("\x1b[13;1H\x1b[37mGeen afspeellijst");
 
-    printf("\n[ NIEUWE LIJST ]\n");
-    printf("[ NUMMER TOEVOEGEN ]\n");
-    printf("[ NUMMER VERWIJDEREN ]\n");
-    printf("[ VORIGE LIJST ] [ VOLGENDE LIJST ]\n");
-
-    printf("\n\x1b[36mTik op een knop om te bedienen.\n");
+    printf("\x1b[15;1H\x1b[32m[ NIEUWE LIJST ]");
+    printf("\x1b[17;1H\x1b[37m[ NUMMER TOEVOEGEN ]");
+    printf("\x1b[19;1H\x1b[37m[ NUMMER VERWIJDEREN ]");
+    printf("\x1b[21;1H\x1b[32m[ VORIGE LIJST ]     [ VOLGENDE LIJST ]");
 }
 
 UIAction uiHandleTouch(int *selected, int count)
@@ -86,31 +46,17 @@ UIAction uiHandleTouch(int *selected, int count)
     if (!touchGetTap(&x, &y))
         return UI_NONE;
 
-    // Bovenste bedieningsknoppen
-    if (y >= 55 && y < 95)
-    {
-        if (x < 160)
-            return UI_PLAY;
+    if (y >= 48 && y < 64)
+        return x < 160 ? UI_PLAY : UI_PAUSE;
 
-        return UI_PAUSE;
-    }
+    if (y >= 64 && y < 80)
+        return x < 160 ? UI_PREVIOUS : UI_NEXT;
 
-    // Vorige en volgende nummer
-    if (y >= 95 && y < 135)
-    {
-        if (x < 160)
-            return UI_PREVIOUS;
-
-        return UI_NEXT;
-    }
-
-    // Nieuwe afspeellijst
-    if (y >= 165 && y < 190)
+    if (y >= 112 && y < 128)
     {
         char name[PLAYLIST_NAME_SIZE];
 
-        snprintf(name, sizeof(name),
-                 "Playlist %d", playlistNumber);
+        snprintf(name, sizeof(name), "Playlist %d", playlistNumber);
 
         int result = playlistCreate(name);
 
@@ -123,22 +69,14 @@ UIAction uiHandleTouch(int *selected, int count)
         return UI_CREATE_PLAYLIST;
     }
 
-    // Nummer toevoegen
-    if (y >= 190 && y < 215)
+    if (y >= 128 && y < 144)
         return UI_ADD_SONG;
 
-    // Nummer verwijderen
-    if (y >= 215 && y < 240)
+    if (y >= 144 && y < 160)
         return UI_REMOVE_SONG;
 
-    // Wisselen van afspeellijst
-    if (y >= 135 && y < 165)
-    {
-        if (x < 160)
-            return UI_PLAYLIST_PREVIOUS;
-
-        return UI_PLAYLIST_NEXT;
-    }
+    if (y >= 160 && y < 176)
+        return x < 160 ? UI_PLAYLIST_PREVIOUS : UI_PLAYLIST_NEXT;
 
     return UI_NONE;
 }
