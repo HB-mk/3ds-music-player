@@ -1,3 +1,50 @@
+
+#include <3ds.h>
+#include <stdio.h>
+#include <stdbool.h>
+#include <string.h>
+
+#include "ui.h"
+#include "touch.h"
+#include "playlist.h"
+#include "library.h"
+
+static PrintConsole *bottomConsole = NULL;
+static int selectedPlaylist = -1;
+static int playlistNumber = 1;
+
+void uiInit(PrintConsole *console)
+{
+    bottomConsole = console;
+
+    playlistLoad();
+
+    selectedPlaylist = playlistCount > 0 ? 0 : -1;
+    playlistNumber = playlistCount + 1;
+}
+
+int uiGetSelectedPlaylist(void)
+{
+    return selectedPlaylist;
+}
+
+void uiMovePlaylist(int direction)
+{
+    if (playlistCount == 0)
+    {
+        selectedPlaylist = -1;
+        return;
+    }
+
+    selectedPlaylist += direction;
+
+    if (selectedPlaylist < 0)
+        selectedPlaylist = playlistCount - 1;
+
+    if (selectedPlaylist >= playlistCount)
+        selectedPlaylist = 0;
+}
+
 void uiDraw(int selected, int count, bool started, bool paused)
 {
     if (!bottomConsole)
@@ -28,15 +75,24 @@ void uiDraw(int selected, int count, bool started, bool paused)
 
     printf("\x1b[12;1H\x1b[32mAFSPEELLIJST");
 
-    if (selectedPlaylist >= 0 && selectedPlaylist < playlistCount)
-        printf("\x1b[13;1H\x1b[37m%s", playlists[selectedPlaylist].name);
-    else
-        printf("\x1b[13;1H\x1b[37mGeen afspeellijst");
+    if (selectedPlaylist >= 0 &&
+        selectedPlaylist < playlistCount)
+    {
+        printf("\x1b[13;1H\x1b[37m%s",
+               playlists[selectedPlaylist].name);
 
-    printf("\x1b[15;1H\x1b[32m[ NIEUWE LIJST ]");
-    printf("\x1b[17;1H\x1b[37m[ NUMMER TOEVOEGEN ]");
-    printf("\x1b[19;1H\x1b[37m[ NUMMER VERWIJDEREN ]");
-    printf("\x1b[21;1H\x1b[32m[ VORIGE LIJST ]     [ VOLGENDE LIJST ]");
+        printf("\x1b[14;1H Nummers: %d",
+               playlists[selectedPlaylist].songCount);
+    }
+    else
+    {
+        printf("\x1b[13;1H\x1b[37mGeen afspeellijst");
+    }
+
+    printf("\x1b[16;1H\x1b[32m[ NIEUWE LIJST ]");
+    printf("\x1b[18;1H\x1b[37m[ NUMMER TOEVOEGEN ]");
+    printf("\x1b[20;1H\x1b[37m[ NUMMER VERWIJDEREN ]");
+    printf("\x1b[22;1H\x1b[32m[ VORIGE LIJST ] [ VOLGENDE LIJST ]");
 }
 
 UIAction uiHandleTouch(int *selected, int count)
@@ -46,17 +102,21 @@ UIAction uiHandleTouch(int *selected, int count)
     if (!touchGetTap(&x, &y))
         return UI_NONE;
 
+    // Afspelen en pauzeren
     if (y >= 48 && y < 64)
         return x < 160 ? UI_PLAY : UI_PAUSE;
 
+    // Vorige en volgende nummer
     if (y >= 64 && y < 80)
         return x < 160 ? UI_PREVIOUS : UI_NEXT;
 
-    if (y >= 112 && y < 128)
+    // Nieuwe afspeellijst
+    if (y >= 120 && y < 136)
     {
         char name[PLAYLIST_NAME_SIZE];
 
-        snprintf(name, sizeof(name), "Playlist %d", playlistNumber);
+        snprintf(name, sizeof(name),
+                 "Playlist %d", playlistNumber);
 
         int result = playlistCreate(name);
 
@@ -69,31 +129,21 @@ UIAction uiHandleTouch(int *selected, int count)
         return UI_CREATE_PLAYLIST;
     }
 
-    if (y >= 128 && y < 144)
+    // Nummer toevoegen
+    if (y >= 136 && y < 152)
         return UI_ADD_SONG;
 
-    if (y >= 144 && y < 160)
+    // Nummer verwijderen
+    if (y >= 152 && y < 168)
         return UI_REMOVE_SONG;
 
-    if (y >= 160 && y < 176)
-        return x < 160 ? UI_PLAYLIST_PREVIOUS : UI_PLAYLIST_NEXT;
-
-    return UI_NONE;
-}
-
-void uiMovePlaylist(int direction)
-{
-    if (playlistCount == 0)
+    // Afspeellijst wisselen
+    if (y >= 168 && y < 184)
     {
-        selectedPlaylist = -1;
-        return;
+        return x < 160 ?
+            UI_PLAYLIST_PREVIOUS :
+            UI_PLAYLIST_NEXT;
     }
 
-    selectedPlaylist += direction;
-
-    if (selectedPlaylist < 0)
-        selectedPlaylist = playlistCount - 1;
-
-    if (selectedPlaylist >= playlistCount)
-        selectedPlaylist = 0;
+    return UI_NONE;
 }
