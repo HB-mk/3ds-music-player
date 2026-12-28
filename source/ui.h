@@ -23,4 +23,5 @@ void uiDraw(int selected, int songCount, bool started, bool paused);
 UIAction uiHandleTouch(int *selected, int songCount);
 int uiGetSelectedPlaylist(void);
 
+void uiMovePlaylist(int direction);
 #endif
