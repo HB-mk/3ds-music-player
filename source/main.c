@@ -1,6 +1,9 @@
 
 #include <3ds.h>
 #include <stdio.h>
+#include "touch.h"
+#include "playlist.h"
+#include "ui.h"
 
 #include "library.h"
 #include "audio.h"
