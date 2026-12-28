@@ -1,28 +1,38 @@
 name: Build 3DS Music Player
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     container:
-      image: devkitpro/devkitarm
-      options: --user 1001
+      image: devkitpro/devkitarm:20260610
 
     steps:
       - name: Download project
         uses: actions/checkout@v4
 
-      - name: Build 3DS app
+      - name: Get official 3DS Makefile
+        run: |
+          curl -fsSL \
+            https://raw.githubusercontent.com/devkitPro/3ds-examples/master/templates/application/Makefile \
+            -o Makefile
+
+      - name: Compile Nintendo 3DS app
         run: make
 
-      - name: Upload 3DSX
+      - name: Upload 3DSX file
         uses: actions/upload-artifact@v4
         with:
           name: 3DS-Music-Player
           path: |
-            3DSMusic.3dsx
-            3DSMusic.smdh
+            *.3dsx
+            *.smdh
+          if-no-files-found: error
