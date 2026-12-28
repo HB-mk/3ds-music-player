@@ -1,12 +1,14 @@
 
 #include <3ds.h>
 #include <stdio.h>
-#include "touch.h"
-#include "playlist.h"
-#include "ui.h"
+#include <stdbool.h>
+#include <string.h>
 
 #include "library.h"
 #include "audio.h"
+#include "touch.h"
+#include "playlist.h"
+#include "ui.h"
 
 static void drawScreen(
     int selected,
@@ -15,6 +17,8 @@ static void drawScreen(
     bool paused
 )
 {
+    consoleSelect(NULL);
+
     consoleClear();
 
     printf("\x1b[32m3DS MUSIC PLAYER\n");
@@ -73,15 +77,24 @@ int main(void)
 {
     gfxInitDefault();
 
+    // Bovenste en onderste scherm
     PrintConsole topScreen;
-    consoleInit(GFX_TOP, &topScreen);
-    consoleSelect(&topScreen);
+    PrintConsole bottomScreen;
 
+    consoleInit(GFX_TOP, &topScreen);
+    consoleInit(GFX_BOTTOM, &bottomScreen);
+
+    // Muziekbibliotheek laden
     libraryScan();
 
+    // Audio starten
     bool audioReady = audioInit();
 
+    // Touchscreen en afspeellijsten initialiseren
+    uiInit(&bottomScreen);
+
     int selected = 0;
+
     bool started = false;
     bool paused = false;
     bool screenDirty = true;
@@ -92,9 +105,11 @@ int main(void)
 
         u32 keys = hidKeysDown();
 
+        // Afsluiten
         if (keys & KEY_START)
             break;
 
+        // Fysieke knoppen
         if (songCount > 0)
         {
             if (keys & KEY_DOWN)
@@ -140,14 +155,119 @@ int main(void)
             }
         }
 
+        // Touchscreenbediening
+        UIAction action = uiHandleTouch(&selected, songCount);
+
+        switch (action)
+        {
+            case UI_PLAY:
+                if (songCount > 0 && audioReady)
+                {
+                    if (audioStart(songs[selected].path))
+                    {
+                        started = true;
+                        paused = false;
+                    }
+                }
+                screenDirty = true;
+                break;
+
+            case UI_PAUSE:
+                if (audioReady && started)
+                {
+                    audioTogglePause();
+                    paused = !paused;
+                }
+                screenDirty = true;
+                break;
+
+            case UI_PREVIOUS:
+                if (songCount > 0)
+                {
+                    selected = (selected - 1 + songCount) % songCount;
+                }
+                screenDirty = true;
+                break;
+
+            case UI_NEXT:
+                if (songCount > 0)
+                {
+                    selected = (selected + 1) % songCount;
+                }
+                screenDirty = true;
+                break;
+
+            case UI_CREATE_PLAYLIST:
+                screenDirty = true;
+                break;
+
+            case UI_ADD_SONG:
+            {
+                int p = uiGetSelectedPlaylist();
+
+                if (p >= 0 && selected >= 0 && selected < songCount)
+                {
+                    playlistAddSong(p, songs[selected].path);
+                }
+
+                screenDirty = true;
+                break;
+            }
+
+            case UI_REMOVE_SONG:
+            {
+                int p = uiGetSelectedPlaylist();
+
+                if (p >= 0 && selected >= 0 && selected < songCount)
+                {
+                    for (int i = 0; i < playlists[p].songCount; i++)
+                    {
+                        if (strcmp(
+                            playlists[p].songs[i],
+                            songs[selected].path
+                        ) == 0)
+                        {
+                            playlistRemoveSong(p, i);
+                            break;
+                        }
+                    }
+                }
+
+                screenDirty = true;
+                break;
+            }
+
+            case UI_PLAYLIST_PREVIOUS:
+                uiMovePlaylist(-1);
+                screenDirty = true;
+                break;
+
+            case UI_PLAYLIST_NEXT:
+                uiMovePlaylist(1);
+                screenDirty = true;
+                break;
+
+            default:
+                break;
+        }
+
+        // Audio bijwerken
         if (audioReady)
             audioUpdate();
 
+        // Alleen tekenen als iets veranderd is
         if (screenDirty)
         {
             drawScreen(
                 selected,
                 audioReady,
+                started,
+                paused
+            );
+
+            uiDraw(
+                selected,
+                songCount,
                 started,
                 paused
             );
@@ -160,7 +280,9 @@ int main(void)
         gspWaitForVBlank();
     }
 
+    // Opruimen
     audioExit();
+
     gfxExit();
 
     return 0;
