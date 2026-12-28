@@ -1,0 +1,28 @@
+name: Build 3DS Music Player
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm
+      options: --user 1001
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Build 3DS app
+        run: make
+
+      - name: Upload 3DSX
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3DS-Music-Player
+          path: |
+            3DSMusic.3dsx
+            3DSMusic.smdh
