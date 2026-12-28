@@ -80,3 +80,20 @@ UIAction uiHandleTouch(int *selected, int count)
 
     return UI_NONE;
 }
+
+void uiMovePlaylist(int direction)
+{
+    if (playlistCount == 0)
+    {
+        selectedPlaylist = -1;
+        return;
+    }
+
+    selectedPlaylist += direction;
+
+    if (selectedPlaylist < 0)
+        selectedPlaylist = playlistCount - 1;
+
+    if (selectedPlaylist >= playlistCount)
+        selectedPlaylist = 0;
+}
